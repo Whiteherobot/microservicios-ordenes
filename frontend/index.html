@@ -70,6 +70,10 @@
                         <span>Stock</span>
                         <input type="number" id="productStock" name="stock" min="0" step="1" placeholder="50" required>
                     </label>
+                    <label class="form-field">
+                        <span>Peso por unidad (kg)</span>
+                        <input type="number" id="productWeight" name="weight" min="0.01" step="0.01" placeholder="2.5" required>
+                    </label>
                     <button type="submit" class="btn primary" id="submitProduct">Registrar producto</button>
                 </form>
                 <div id="createProductLoading" class="banner info" hidden>Publicando producto vía Gateway...</div>
@@ -98,8 +102,8 @@
                         <input type="number" id="orderQuantity" name="quantity" min="1" value="1" required>
                     </label>
                     <label class="form-field">
-                        <span>Peso (kg)</span>
-                        <input type="number" id="orderWeight" name="weight" min="0.1" step="0.1" value="2.0" required>
+                        <span>Destino</span>
+                        <input type="text" id="orderDestination" name="destination" placeholder="Cuenca" required>
                     </label>
                     <label class="form-field">
                         <span>Distancia (km)</span>

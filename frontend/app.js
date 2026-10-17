@@ -111,6 +111,7 @@ async function handleCreateProduct(evt) {
     const name = (el('productName')?.value || '').trim();
     const price = parseFloat(el('productPrice')?.value || '0');
     const stock = parseInt(el('productStock')?.value || '0', 10);
+    const weight = parseFloat(el('productWeight')?.value || '0');
     const loading = el('createProductLoading');
     const ok = el('createProductSuccess');
     const fail = el('createProductError');
@@ -118,13 +119,13 @@ async function handleCreateProduct(evt) {
     hide(ok); hide(fail); show(loading);
 
     try {
-        if (!name || !validateNumber(price, 0) || !validateNumber(stock, 0)) {
-            throw new Error('Nombre, precio y stock son obligatorios.');
+        if (!name || !validateNumber(price, 0.01) || !validateNumber(stock, 0) || !validateNumber(weight, 0.01)) {
+            throw new Error('Nombre, precio, stock y peso son obligatorios.');
         }
         const res = await fetch(`${API_BASE}/v1/products`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-            body: JSON.stringify({ name, price, stock })
+            body: JSON.stringify({ name, price, stock, weight })
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
@@ -140,6 +141,9 @@ async function handleCreateProduct(evt) {
     }
 }
 
+let claveOrden = null;
+let ultimaFirma = null;
+
 async function handleOrderSubmit(evt) {
     evt.preventDefault();
     const error = el('orderError');
@@ -147,27 +151,35 @@ async function handleOrderSubmit(evt) {
 
     const productId = parseInt(el('orderProductId')?.value || '0', 10);
     const quantity = parseInt(el('orderQuantity')?.value || '0', 10);
-    const weight = parseFloat(el('orderWeight')?.value || '0');
+    const destination = (el('orderDestination')?.value || '').trim();
     const distance = parseFloat(el('orderDistance')?.value || '0');
 
-    if (!productId || !validateNumber(quantity, 1) || !validateNumber(weight, 0.1) || !validateNumber(distance, 1)) {
-        if (error) error.textContent = 'Complete producto, cantidad, peso y distancia con valores válidos.';
+    if (!productId || !validateNumber(quantity, 1) || !destination || !validateNumber(distance, 1)) {
+        if (error) error.textContent = 'Complete producto, cantidad, destino y distancia con valores válidos.';
         show(error);
         return;
     }
 
     const loading = el('orderLoading');
     show(loading);
+    const firma = JSON.stringify({ productId, quantity, destination, distance });
+    if (firma !== ultimaFirma) {
+        claveOrden = crypto.randomUUID();
+        ultimaFirma = firma;
+    }
 
     try {
         const res = await fetch(`${API_BASE}/v1/orders`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-            body: JSON.stringify({ productId, quantity, weight, distance })
+            // Una clave por envío del formulario: si el usuario reintenta tras un error de red,
+            // el servidor devuelve la misma orden en lugar de crear otra.
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'Idempotency-Key': claveOrden },
+            body: JSON.stringify({ productId, quantity, destination, distance })
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
         displayOrderResult(data);
+        ultimaFirma = null; // la siguiente orden, aunque sea igual, es otra compra
         await loadProducts();
         await loadOrders();
     } catch (err) {
@@ -248,6 +260,7 @@ function renderOrders(orders) {
                 <th>ID</th>
                 <th>Producto</th>
                 <th>Cantidad</th>
+                <th>Destino</th>
                 <th>Subtotal</th>
                 <th>Envío</th>
                 <th>Total</th>
@@ -271,6 +284,7 @@ function renderOrders(orders) {
             <td>#${order.id ?? '-'}</td>
             <td>${escapeHtml(productName)}</td>
             <td>${order.quantity ?? '-'}</td>
+            <td>${escapeHtml(order.destination ?? '-')}</td>
             <td>$${subtotal.toFixed(2)}</td>
             <td>$${shipping.toFixed(2)}</td>
             <td><strong>$${total.toFixed(2)}</strong></td>
