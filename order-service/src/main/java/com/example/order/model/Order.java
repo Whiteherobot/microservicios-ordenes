@@ -32,6 +32,10 @@ public class Order {
     
     @Column(nullable = false, updatable = false)
     public LocalDateTime createdAt = LocalDateTime.now();
+
+    /** Clave que manda el cliente para no crear dos veces la misma orden si reintenta. */
+    @Column(unique = true, length = 100)
+    public String idempotencyKey;
     
     public Order() {}
     

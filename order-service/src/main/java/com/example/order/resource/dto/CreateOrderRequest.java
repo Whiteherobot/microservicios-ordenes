@@ -4,6 +4,8 @@ public class CreateOrderRequest {
 
     public Long productId;
     public int quantity;
-    public double weight;
+    /** Dirección o ciudad de entrega. */
+    public String destination;
+    /** Distancia hasta el destino, en km; el peso sale del producto. */
     public double distance;
 }
