@@ -3,6 +3,8 @@ package com.example.product_service.service;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
+import com.example.product_service.exception.ProductoNoEncontradoException;
+import com.example.product_service.exception.StockInsuficienteException;
 import com.example.product_service.model.Product;
 import com.example.product_service.repository.ProductRepository;
 
@@ -19,35 +21,56 @@ public class ProductService {
         return repository.findAll();
     }
 
+    public Product findById(Long id) {
+        return repository.findById(id).orElseThrow(() -> new ProductoNoEncontradoException(id));
+    }
+
     public Product create(Product product) {
         if (product == null) {
-            throw new IllegalArgumentException("Product payload cannot be null");
+            throw new IllegalArgumentException("Falta el producto.");
         }
         if (product.getName() == null || product.getName().isBlank()) {
-            throw new IllegalArgumentException("Product name is required");
+            throw new IllegalArgumentException("El nombre es obligatorio.");
         }
-        if (product.getPrice() == null || product.getPrice() < 0) {
-            throw new IllegalArgumentException("Product price must be zero or greater");
+        if (product.getPrice() == null || product.getPrice() <= 0) {
+            throw new IllegalArgumentException("El precio tiene que ser mayor que 0.");
         }
         if (product.getStock() == null || product.getStock() < 0) {
-            throw new IllegalArgumentException("Product stock must be zero or greater");
+            throw new IllegalArgumentException("El stock no puede ser negativo.");
         }
+        if (product.getWeight() == null || product.getWeight() <= 0) {
+            throw new IllegalArgumentException("El peso tiene que ser mayor que 0.");
+        }
+        product.setId(null);
+        product.setName(product.getName().trim());
         return repository.save(product);
     }
 
+    /** Descuenta stock de forma atómica; falla si no alcanza. */
     @Transactional
-    public void decreaseStock(Long id, int quantity) {
-        if (id == null) {
-            throw new IllegalArgumentException("Product ID cannot be null");
+    public Product decreaseStock(Long id, int quantity) {
+        validarCantidad(quantity);
+        if (repository.descontarStock(id, quantity) == 0) {
+            Product p = findById(id);
+            throw new StockInsuficienteException(
+                    "Stock insuficiente de " + p.getName() + ": hay " + p.getStock() + ", se pidieron " + quantity + ".");
         }
-        
-        Product p = repository.findById(id)
-            .orElseThrow();
+        return findById(id);
+    }
 
-        if (p.getStock() < quantity) {
-            throw new IllegalStateException("Insufficient stock");
+    /** Devuelve stock (por ejemplo, cuando una orden no se pudo guardar). */
+    @Transactional
+    public Product increaseStock(Long id, int quantity) {
+        validarCantidad(quantity);
+        if (repository.devolverStock(id, quantity) == 0) {
+            throw new ProductoNoEncontradoException(id);
         }
+        return findById(id);
+    }
 
-        p.setStock(p.getStock() - quantity);
+    private static void validarCantidad(int quantity) {
+        if (quantity <= 0) {
+            throw new IllegalArgumentException("La cantidad tiene que ser mayor que 0.");
+        }
     }
 }

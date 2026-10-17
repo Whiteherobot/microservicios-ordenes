@@ -11,7 +11,7 @@ import com.example.product_service.service.ProductService;
 @RestController
 @RequestMapping("/v1/products")
 public class ProductController {
-    
+
     private static final Logger logger = LoggerFactory.getLogger(ProductController.class);
     private final ProductService service;
 
@@ -21,23 +21,30 @@ public class ProductController {
 
     @GetMapping
     public List<Product> getAll() {
-        logger.info("Obteniendo lista de productos");
         return service.findAll();
+    }
+
+    @GetMapping("/{id}")
+    public Product getById(@PathVariable Long id) {
+        return service.findById(id);
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public Product create(@RequestBody Product product) {
-        logger.info("Creando nuevo producto: {}", product.getName());
+        logger.info("Creando producto: {}", product.getName());
         return service.create(product);
     }
 
     @PostMapping("/{id}/decrease-stock")
-    public void decreaseStock(
-        @PathVariable Long id,
-        @RequestParam int quantity
-    ) {
+    public Product decreaseStock(@PathVariable Long id, @RequestParam int quantity) {
         logger.info("Descontando {} unidades del producto {}", quantity, id);
-        service.decreaseStock(id, quantity);
+        return service.decreaseStock(id, quantity);
+    }
+
+    @PostMapping("/{id}/increase-stock")
+    public Product increaseStock(@PathVariable Long id, @RequestParam int quantity) {
+        logger.info("Devolviendo {} unidades al producto {}", quantity, id);
+        return service.increaseStock(id, quantity);
     }
 }

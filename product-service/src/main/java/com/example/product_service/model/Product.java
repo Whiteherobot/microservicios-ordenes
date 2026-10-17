@@ -14,6 +14,9 @@ public class Product {
     private Double price;
     private Integer stock;
 
+    /** Peso de una unidad en kg, para calcular el envío. */
+    private Double weight;
+
     public Product() {
         // Required by JPA for entity instantiation
     }
@@ -32,6 +35,14 @@ public class Product {
 
     public Integer getStock() {
         return stock;
+    }
+
+    public Double getWeight() {
+        return weight;
+    }
+
+    public void setWeight(Double weight) {
+        this.weight = weight;
     }
 
     public void setId(Long id) {
