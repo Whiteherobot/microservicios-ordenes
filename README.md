@@ -95,3 +95,7 @@ se dejó de versionar `target/` y se reemplazaron las dos guías largas por este
 README. El repo se llamaba `microservices-project`.
 
 Licencia MIT.
+
+## Licencia
+
+MIT. Ver [LICENSE](LICENSE).
